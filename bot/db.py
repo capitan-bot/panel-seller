@@ -97,6 +97,8 @@ async def init(path: str | None = None) -> None:
     uh = {r["name"] for r in await rows("PRAGMA table_info(users)")}
     if "username" not in uh:
         await _db.execute("ALTER TABLE users ADD COLUMN username TEXT NOT NULL DEFAULT ''")
+    if "lang" not in uh:
+        await _db.execute("ALTER TABLE users ADD COLUMN lang TEXT NOT NULL DEFAULT ''")
     if "seen" not in uh:
         await _db.execute("ALTER TABLE users ADD COLUMN seen INTEGER NOT NULL DEFAULT 0")
     if "nick" not in have:

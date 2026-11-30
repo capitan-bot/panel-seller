@@ -69,6 +69,7 @@ def home_markup(x, base: str) -> dict:
         [btn("👤 تغییر نام کاربری", f"m:un:{i}", style="primary"), btn("✏️ تغییر نام سرویس", f"m:nn:{i}", style="primary")],
         [btn("💳 خرید حجم", f"m:bv:{i}", style="success"), btn("📥 انتقال مالکیت", f"m:tr:{i}", style="primary")],
         [btn("🪪 کارت مصرف", f"cd:{i}", style="success")],
+        [btn("⚡ اسپید تست", f"sp:s:{i}", style="success")],
         [btn("🔄 بروزرسانی", f"m:r:{i}", style="primary")],
         [btn("📦 پنل‌های من", "u:panels", style="success")]])
 

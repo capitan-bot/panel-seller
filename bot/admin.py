@@ -454,7 +454,6 @@ async def settings_page(ev):
         [btn("🔔 هشدار حجم: ✅ روشن" if warn else "🔔 هشدار حجم: ❌ خاموش", "a:tg:warn_on",
              style="success" if warn else "danger")],
         [btn("🤖 پاسخگوی هوشمند", "ai:adm", style="primary")],
-        [btn("💎 خرید VIP", "vp:buy")],
         [btn("🔙 مدیریت", "a:home", style="danger")],
     ]
     await show(ev, t, kb(rows))
@@ -485,7 +484,10 @@ async def home(ev):
         rows.append([btn("🏠 منوی کاربر", "u:home")])
     else:
         rows.append([codes_btn, btn("🏠 منوی کاربر", "u:home")])
-    await show(ev, f"🛠 <b>پنل مدیریت</b>\n\n👥 کاربران: {users}\n📦 پنل فعال: {act}\n🧾 رسید در انتظار: {pend}", kb(rows))
+    from . import about
+    from . import ui as _ui
+    rows.append([_ui.xbtn("🐙 GitHub", url=about.REPO_URL)])
+    await show(ev, await about.banner() + f"🛠 <b>پنل مدیریت</b>\n\n👥 کاربران: {users}\n📦 پنل فعال: {act}\n🧾 رسید در انتظار: {pend}", kb(rows))
 
 
 @router.command("admin")

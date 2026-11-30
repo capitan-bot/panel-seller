@@ -41,7 +41,9 @@ def pw_problem(pw: str) -> str | None:
 
 
 async def welcome(user) -> str:
-    t = h(await db.get_setting("welcome"))
+    from . import i18n
+    lg = await i18n.get_lang(user.id)
+    t = h(await db.get_setting("welcome")) if lg == "fa" else h(i18n.t("welcome", lg))
     return t.replace("{name}", h(user.full_name)).replace("{shop}", h(await db.get_setting("shop")))
 
 
@@ -157,11 +159,46 @@ async def confirm(ev, uid: int) -> None:
     await show(ev, text, kb(rows))
 
 
+_PICK_TEXT = "🌐 زبان خود را انتخاب کنید\nChoose your language\nاختر لغتك\nВыберите язык\nElige tu idioma"
+
+
+async def _lg(uid: int) -> str:
+    from . import i18n
+    return await i18n.get_lang(uid)
+
+
+async def _needs_lang(uid: int) -> bool:
+    r = await db.row("SELECT lang FROM users WHERE tg_id=?", uid)
+    return not r or not r["lang"]
+
+
+def _lang_kb() -> dict:
+    from . import i18n
+    return kb([[btn(name, "lg:set:" + code, ov=False)] for code, name in i18n.LANGS.items()])
+
+
+@router.callback("lg:")
+async def lang_cb(c: Callback):
+    from . import i18n
+    p = c.data.split(":")
+    uid = c.from_user.id
+    WAIT.pop(uid, None)
+    if p[1] == "menu":
+        return await show(c, i18n.t("lang_pick", await i18n.get_lang(uid)), _lang_kb())
+    if p[1] == "set" and len(p) > 2 and p[2] in i18n.LANGS:
+        await db.touch_user(uid, c.from_user.full_name, c.from_user.username or "")
+        await i18n.set_lang(uid, p[2])
+        return await show(c, await welcome(c.from_user),
+                          await main_menu(uid in config.ADMIN_IDS or uid in config.OPERATOR_IDS, p[2]))
+
+
 @router.command("start")
 async def start(m: Message):
     WAIT.pop(m.from_user.id, None)
     BUY.pop(m.from_user.id, None)
-    await m.answer(await welcome(m.from_user), reply_markup=await main_menu(m.from_user.id in config.ADMIN_IDS or m.from_user.id in config.OPERATOR_IDS))
+    if await _needs_lang(m.from_user.id):
+        return await m.answer(_PICK_TEXT, reply_markup=_lang_kb())
+    await m.answer(await welcome(m.from_user), reply_markup=await main_menu(m.from_user.id in config.ADMIN_IDS or m.from_user.id in config.OPERATOR_IDS, await _lg(m.from_user.id)))
 
 
 @router.callback("u:")
@@ -173,7 +210,7 @@ async def ucb(c: Callback):
 
     if a == "home":
         BUY.pop(uid, None)
-        return await show(c, await welcome(c.from_user), await main_menu(uid in config.ADMIN_IDS or uid in config.OPERATOR_IDS))
+        return await show(c, await welcome(c.from_user), await main_menu(uid in config.ADMIN_IDS or uid in config.OPERATOR_IDS, await _lg(uid)))
 
     if a == "account":
         u = await db.row("SELECT * FROM users WHERE tg_id=?", uid)

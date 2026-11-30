@@ -23,7 +23,12 @@ async def until(feat):
     r = await db.row("SELECT until FROM vip WHERE feat=?", feat)
     return int(r["until"]) if r else 0
 
+async def enabled():
+    return (await db.get_setting("vip_enabled")) != "0"
+
 async def on(feat):
+    if not await enabled():
+        return True
     await _sync()
     return await until(feat) > int(time.time())
 
@@ -58,7 +63,7 @@ from .tg import Router
 from . import ui
 
 PRICE = "۱۰۰٬۰۰۰ تومان"
-CONTACT = ""
+CONTACT = "@Amiralihdtt"
 
 router = Router(guard=lambda ev: ev.from_user.id in config.ADMIN_IDS)
 
@@ -76,11 +81,14 @@ async def status_text():
 
 def _kb():
     return ui.kb([[ui.btn("🔑 فعال‌سازی با کد", "vp:act")],
-                  [ui.btn("🛒 خرید VIP", "vp:buy")],
+                  [ui.xbtn("🛒 خرید VIP", url=BUY_URL)],
                   [ui.btn("🔙 مدیریت", "a:home")]])
 
+BUY_URL = "https://t.me/Amiralihdtt?text=%D8%B3%D9%84%D8%A7%D9%85%D8%8C%20%D9%84%D8%A7%DB%8C%D8%B3%D9%86%D8%B3%20%D8%B1%D8%A8%D8%A7%D8%AA%20%D8%B1%D8%A7%20%D9%85%DB%8C%E2%80%8C%D8%AE%D9%88%D8%A7%D8%B3%D8%AA%D9%85"
+
 def _kb_buy():
-    return ui.kb([[ui.btn("🔑 فعال‌سازی با کد", "vp:act")],
+    return ui.kb([[ui.xbtn("💳 خرید VIP (پیام به فروشنده)", url=BUY_URL)],
+                  [ui.btn("🔑 فعال‌سازی با کد", "vp:act")],
                   [ui.btn("🔙 مدیریت", "a:home")]])
 
 def _buy_body():
@@ -98,11 +106,15 @@ async def locked(ev, feat):
 
 @router.command("vip")
 async def vip_cmd(m):
+    if not await enabled():
+        return await ui.show(m, "این بخش در دسترس نیست.")
     ui.WAIT.pop(m.from_user.id, None)
     await ui.show(m, await status_text(), _kb())
 
 @router.callback("vp:")
 async def vip_cb(c):
+    if not await enabled():
+        return await c.answer("این بخش در دسترس نیست.", show_alert=True)
     a = c.data.split(":")[1]
     uid = c.from_user.id
     ui.WAIT.pop(uid, None)
@@ -115,6 +127,9 @@ async def vip_cb(c):
 
 @router.message(ui.waiting("vip_"))
 async def vip_code(m):
+    if not await enabled():
+        ui.WAIT.pop(m.from_user.id, None)
+        return
     ui.WAIT.pop(m.from_user.id, None)
     ok, msg = await activate(m.from_user.id, (m.text or "").strip())
     await ui.show(m, msg + "\n\n" + await status_text(), _kb())
@@ -167,6 +182,11 @@ async def _svc_active():
 
 async def enforce(bot=None):
     await _init()
+    if not await enabled():
+        if await db.get_setting("vip_site_stopped") == "1":
+            await _S._sh("systemctl start " + SHOP, 30)
+            await db.set_setting("vip_site_stopped", "0")
+        return
     st = await status()
     now = int(time.time())
     for f in FEATS:

@@ -4,7 +4,7 @@ import asyncio
 import logging
 import time
 
-from . import vip, sitewiz, admin, btnadm, rating, webadm, kbmenu, usagecard, uiadm, config, db, manage, paneladm, report, stats, user, usersadm, warn
+from . import gstyle, vip, sitewiz, admin, btnadm, rating, webadm, kbmenu, usagecard, uiadm, config, db, manage, paneladm, speedbot, report, stats, user, usersadm, warn
 from . import invoice
 from .panel import get_pg
 from . import monitor
@@ -80,6 +80,7 @@ async def main() -> None:
     report.init(bot)
     dp = Dispatcher(gate)
     dp.include(ai.router)
+    dp.include(gstyle.router)
     dp.include(vip.router)
     dp.include(sitewiz.router)
     dp.include(invoice.router)
@@ -93,6 +94,7 @@ async def main() -> None:
     dp.include(usagecard.router)
     dp.include(uiadm.router)
     dp.include(usersadm.router)
+    dp.include(speedbot.router)
     dp.include(manage.router)
     dp.include(user.router)
     await bot.api("deleteWebhook")   # a leftover webhook blocks polling

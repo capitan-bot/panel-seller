@@ -55,6 +55,7 @@ def days_left(ts: int) -> int:
     return max(0, -(-(ts - int(time.time())) // 86400))
 
 
+GSTYLE: list = [""]   # رنگ همگانی دکمه‌ها (اگه دکمه رنگ تکی نداشته باشه)
 PE: dict = {}   # auto premium emoji {plain: custom_emoji_id}
 OV: dict = {}   # admin overrides per button label: {default_text: (title, emoji_id, style)}
 
@@ -63,6 +64,8 @@ async def load_ov() -> None:
     OV.clear()
     for r in await db.rows("SELECT * FROM ubtn"):
         OV[r["key"]] = (r["title"], r["emoji_id"], r["style"])
+    r0 = await db.row("SELECT value FROM settings WHERE key=?", "global_style")
+    GSTYLE[0] = r0["value"] if r0 and r0["value"] in ("primary", "success", "danger") else ""
     PE.clear()
     await db.run("CREATE TABLE IF NOT EXISTS pemoji(plain TEXT PRIMARY KEY, emoji_id TEXT NOT NULL)")
     for r in await db.rows("SELECT * FROM pemoji"):
@@ -82,6 +85,8 @@ def _build(text: str, emoji: str, style: str, ov: bool, extra: dict) -> dict:
                 if rest:
                     text, emoji = rest, e
                 break
+    if not style and GSTYLE[0]:
+        style = GSTYLE[0]
     b = {"text": text, **extra}
     if emoji:
         b["icon_custom_emoji_id"] = emoji
@@ -114,9 +119,12 @@ def chunk(items: list, n: int = 2) -> list[list]:
     return [items[i:i + n] for i in range(0, len(items), n)]
 
 
-async def main_menu(is_admin: bool = False) -> dict:
+async def main_menu(is_admin: bool = False, lang: str = "fa") -> dict:
+    from . import i18n
     rows = await db.rows("SELECT * FROM buttons WHERE enabled=1 ORDER BY sort")
-    layout = chunk([btn(r["title"], "u:" + r["key"], r["emoji_id"], r["style"], ov=False) for r in rows], 2)
+    layout = chunk([btn(i18n.btn_title(r["key"], lang, r["title"]) if lang != "fa" else r["title"],
+                        "u:" + r["key"], r["emoji_id"], r["style"], ov=False) for r in rows], 2)
+    layout.append([btn(i18n.t("lang_btn", lang), "lg:menu", ov=False)])
     if is_admin:
         layout.append([btn("🛠 پنل مدیریت", "a:home")])
     return kb(layout)
